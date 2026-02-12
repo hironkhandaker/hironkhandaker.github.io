@@ -17,8 +17,8 @@
         const map = L.map('map').setView([23.685, 90.356], 7);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
 
-        const SHEET_URL = 'YOUR_PUBLISHED_CSV_URL_HERE';
-        const GEOJSON_FILE = 'GRED_20190215_Bangladesh_2008.json';
+        const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT8HaFFtW6w-8CvBRZvk5E9bgtm8CW0DVF9kcDIlO67Uf6aiXc4yH9Wx-WVkNvQvUCrAA5mDVEe6hKv/pub?output=csv';
+        const GEOJSON_FILE = 'constituencies.geojson';
 
         // 1. Fetch Google Sheet Data
         Papa.parse(SHEET_URL, {
@@ -65,4 +65,4 @@
         }
     </script>
 </body>
-</html>
+</html>';
