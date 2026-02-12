@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bangladesh Election Map</title>
+    <title>Live BD Election Results</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
     <style>
-        #map { height: 600px; width: 100%; }
-        .info { padding: 6px 8px; background: white; border-radius: 5px; }
+        #map { height: 100vh; width: 100%; }
+        .info-box { background: white; padding: 10px; border-radius: 5px; box-shadow: 0 0 15px rgba(0,0,0,0.2); }
     </style>
 </head>
 <body>
@@ -13,32 +14,55 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        const map = L.map('map').setView([23.6850, 90.3563], 7); // Center of BD
-
+        const map = L.map('map').setView([23.685, 90.356], 7);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
 
-        // Styling function based on winning party
-        function style(feature) {
-            return {
-                fillColor: feature.properties.party === 'AL' ? 'green' : 'blue',
-                weight: 1,
-                opacity: 1,
-                color: 'white',
-                fillOpacity: 0.7
-            };
-        }
+        const SHEET_URL = 'YOUR_PUBLISHED_CSV_URL_HERE';
+        const GEOJSON_FILE = 'GRED_20190215_Bangladesh_2008.json';
 
-        // Load your GeoJSON
-        fetch('constituencies.geojson')
-            .then(res => res.json())
-            .then(data => {
-                L.geoJson(data, {
-                    style: style,
-                    onEachFeature: (feature, layer) => {
-                        layer.bindPopup(`<b>${feature.properties.seat_name}</b><br>Winner: ${feature.properties.winner}`);
-                    }
-                }).addTo(map);
-            });
+        // 1. Fetch Google Sheet Data
+        Papa.parse(SHEET_URL, {
+            download: true,
+            header: true,
+            complete: function(results) {
+                const electionData = results.data;
+                loadMap(electionData);
+            }
+        });
+
+        function loadMap(csvData) {
+            fetch(GEOJSON_FILE)
+                .then(res => res.json())
+                .then(rawJson => {
+                    // 2. Convert GeometryCollection to FeatureCollection
+                    const featureCollection = {
+                        type: "FeatureCollection",
+                        features: rawJson.geometries.map((geom, index) => {
+                            // Find matching row in CSV by ID or Index
+                            const row = csvData.find(d => d.id == index) || {};
+                            return {
+                                type: "Feature",
+                                geometry: geom,
+                                properties: { ...row, id: index }
+                            };
+                        })
+                    };
+
+                    // 3. Add to Map with Styling
+                    L.geoJson(featureCollection, {
+                        style: function(feature) {
+                            return {
+                                fillColor: feature.properties.party === 'AL' ? 'green' : 
+                                           feature.properties.party === 'BNP' ? 'blue' : '#ccc',
+                                weight: 1, color: 'white', fillOpacity: 0.7
+                            };
+                        },
+                        onEachFeature: (feature, layer) => {
+                            layer.bindPopup(`Seat ID: ${feature.properties.id}<br>Winner: ${feature.properties.winner || 'Awaiting...'}`);
+                        }
+                    }).addTo(map);
+                });
+        }
     </script>
 </body>
 </html>
