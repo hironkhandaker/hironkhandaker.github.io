@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Bangladesh Election Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #map { height: 600px; width: 100%; }
+        .info { padding: 6px 8px; background: white; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map').setView([23.6850, 90.3563], 7); // Center of BD
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        // Styling function based on winning party
+        function style(feature) {
+            return {
+                fillColor: feature.properties.party === 'AL' ? 'green' : 'blue',
+                weight: 1,
+                opacity: 1,
+                color: 'white',
+                fillOpacity: 0.7
+            };
+        }
+
+        // Load your GeoJSON
+        fetch('constituencies.geojson')
+            .then(res => res.json())
+            .then(data => {
+                L.geoJson(data, {
+                    style: style,
+                    onEachFeature: (feature, layer) => {
+                        layer.bindPopup(`<b>${feature.properties.seat_name}</b><br>Winner: ${feature.properties.winner}`);
+                    }
+                }).addTo(map);
+            });
+    </script>
+</body>
+</html>
